@@ -2,9 +2,36 @@ let currentScreen = "welcome";
 let historyStack = [];
 let isGoingBack = false;
 let isLoading = false;
+let currentLogo = "assets/logo-symbol-white.svg";
+let demoLogo = "assets/Logo-Text-White.svg";
 
-const phone = document.getElementById("phone");
-const tablet = document.getElementById("tablet");
+const phone = null; // No longer globally fixed, handled in render()
+const tablet = null;
+
+window.setTheme = (theme) => {
+  document.body.setAttribute("data-theme", theme);
+  localStorage.setItem("zerotonin-theme", theme);
+
+  // Map logos to themes
+  if (theme === 'light' || theme === 'exuberant-light') {
+    currentLogo = "assets/logo-symbol.svg";
+    demoLogo = "assets/Logo-Text-Blue.svg";
+  } else {
+    currentLogo = "assets/logo-symbol-white.svg";
+    demoLogo = "assets/Logo-Text-White.svg";
+  }
+
+  // Update demo header logo
+  const demoLogoEl = document.getElementById("demo-logo");
+  if (demoLogoEl) demoLogoEl.src = demoLogo;
+
+  const select = document.getElementById("theme-select");
+  if (select) select.value = theme;
+
+  if (typeof render === "function") render();
+};
+
+// Theme initialization moved to the bottom of file to ensure screens/render are defined
 
 const skeletonTemplate = `
   <div class="screen" style="opacity: 1;">
@@ -16,13 +43,33 @@ const skeletonTemplate = `
   </div>
 `;
 
+const bottomNav = (active) => `
+  <div class="bottom-nav">
+    <div class="nav-item ${active === 'home' ? 'active' : ''}" onclick="navigate('jobs')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </div>
+    <div class="nav-item ${active === 'apps' ? 'active' : ''}" onclick="navigate('applications_list')">
+      <span class="nav-icon">📄</span>
+      <span class="nav-label">Applications</span>
+    </div>
+    <div class="nav-item ${active === 'notifs' ? 'active' : ''}" onclick="navigate('notifications')">
+      <span class="nav-icon">🔔</span>
+      <span class="nav-label">Notifs</span>
+    </div>
+    <div class="nav-item ${active === 'profile' ? 'active' : ''}" onclick="navigate('profile_overview')">
+      <span class="nav-icon">👤</span>
+      <span class="nav-label">Profile</span>
+    </div>
+  </div>
+`;
+
 function navigate(screen) {
   if (currentScreen !== screen) {
     historyStack.push(currentScreen);
     currentScreen = screen;
     isGoingBack = false;
-    
-    // Simulate loading for specific feeds
+
     if (screen === 'jobs' || screen === 'locums') {
       isLoading = true;
       render();
@@ -49,7 +96,7 @@ const screens = {
   welcome: (type) => `
     <div class="screen">
       <div class="text-center" style="margin-top:60px;">
-        <img src="logo-symbol.svg" style="height:80px; margin-bottom:32px;" />
+        <img src="${currentLogo}" style="height:80px; margin-bottom:32px;" />
         <h1>Welcome to Zerotonin</h1>
         <p style="margin-bottom:40px;">A public-service–grade platform<br/>built by doctors, for doctors.</p>
         
@@ -67,63 +114,84 @@ const screens = {
   /* 🔐 AUTHENTICATION */
   login: (type) => `
     <div class="screen">
-      <div class="step-indicator">
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Login</h2>
+        <div style="width:36px;"></div>
+      </div>
+      <div class="step-indicator" style="padding: 0 20px;">
         <div class="step-dot active"></div>
         <div class="step-dot"></div>
         <div class="step-dot"></div>
       </div>
-      <h1>Login or Signup</h1>
-      <p>Enter your mobile number to continue</p>
-      
-      <div class="input-group">
-        <label class="input-label">Mobile Number</label>
-        <input type="tel" placeholder="+91 98765 43210" class="input" />
+      <div style="padding: 0 20px;">
+        <h1>Mobile Number</h1>
+        <p>Enter your phone number to receive a verification code.</p>
+        
+        <div class="input-group">
+          <label class="input-label">Phone Number</label>
+          <input type="tel" placeholder="+91 98765 43210" class="input" />
+        </div>
       </div>
       
-      <button class="btn btn-primary mt-auto" onclick="navigate('otp')">
-        Send OTP
+      <button class="btn btn-primary mt-auto" style="margin: 0 20px 20px;" onclick="navigate('otp')">
+        Continue
       </button>
     </div>
   `,
 
   otp: (type) => `
     <div class="screen">
-       <div class="step-indicator">
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Verification</h2>
+        <div style="width:36px;"></div>
+      </div>
+      <div class="step-indicator" style="padding: 0 20px;">
         <div class="step-dot active"></div>
         <div class="step-dot active"></div>
         <div class="step-dot"></div>
       </div>
-      <h1>Verification</h1>
-      <p>We've sent a 6-digit code to your number</p>
-      
-      <div class="input-group">
-        <label class="input-label">Enter OTP</label>
-        <input type="number" placeholder="0 0 0 0 0 0" class="input" />
+      <div style="padding: 0 20px;">
+        <h1>Enter Code</h1>
+        <p>We've sent a 6-digit verification code to your mobile number.</p>
+        
+        <div class="input-group">
+          <label class="input-label">Verification Code</label>
+          <input type="number" placeholder="0 0 0 0 0 0" class="input" />
+        </div>
       </div>
       
-      <button class="btn btn-primary mt-auto" onclick="navigate('onboarding_name')">
-        Verify & Continue
+      <button class="btn btn-primary mt-auto" style="margin: 0 20px 20px;" onclick="navigate('onboarding_name')">
+        Verify
       </button>
-      <button class="btn btn-ghost">Resend Code</button>
+      <button class="btn btn-ghost" style="margin: 0 20px 20px;">Resend Code</button>
     </div>
   `,
 
   onboarding_name: (type) => `
     <div class="screen">
-      <h1>Let's get started</h1>
-      <p>Tell us a bit about yourself</p>
-      
-      <div class="input-group">
-        <label class="input-label">Full Name</label>
-        <input type="text" placeholder="Dr. Jane Doe" class="input" />
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Profile Setup</h2>
+        <div style="width:36px;"></div>
+      </div>
+      <div style="padding: 20px;">
+        <h1>Let's get started</h1>
+        <p>Tell us a bit about yourself</p>
+        
+        <div class="input-group">
+          <label class="input-label">Full Name</label>
+          <input type="text" placeholder="Dr. Jane Doe" class="input" />
+        </div>
+        
+        <div class="input-group">
+          <label class="input-label">Email Address</label>
+          <input type="email" placeholder="jane.doe@example.com" class="input" />
+        </div>
       </div>
       
-      <div class="input-group">
-        <label class="input-label">Email Address</label>
-        <input type="email" placeholder="jane.doe@example.com" class="input" />
-      </div>
-      
-      <button class="btn btn-primary mt-auto" onclick="navigate('intent')">
+      <button class="btn btn-primary mt-auto" style="margin: 0 20px 20px;" onclick="navigate('intent')">
         Continue
       </button>
     </div>
@@ -254,42 +322,51 @@ const screens = {
   /* 🧑⚕️ HOME & JOBS */
   jobs: (type) => `
     <div class="screen">
-      <div class="flex-between" style="margin-bottom:20px;">
-        <h1>Job Feed</h1>
-        <div class="badge badge-info" onclick="navigate('notifications')">🔔 2</div>
+      <div class="header-app">
+        <div style="font-weight:700; font-size:20px; color:var(--accent);">Zerotonin</div>
+        <h2 class="header-title">Job Feed</h2>
+        <div class="header-action" onclick="navigate('filters')">�</div>
       </div>
       
-      <div class="flex-between" style="margin-bottom:16px;">
-        <div class="badge badge-success">Permanent</div>
-        <div style="color: var(--accent); font-size:14px; font-weight:600;" onclick="navigate('filters')">Filters</div>
-      </div>
+      <div style="padding: 20px;">
+        <div class="flex-between" style="margin-bottom:16px;">
+          <h2 style="margin:0;">Recommended</h2>
+          <span style="color: var(--accent); font-size:14px; font-weight:600;">View All</span>
+        </div>
 
-      <div class="card" onclick="navigate('job_detail_verified')">
-        <div class="flex-between">
-          <span class="badge badge-info">Verified</span>
-          <span style="color:var(--text-muted); font-size:12px;">2h ago</span>
+        <div class="card card-job" onclick="navigate('job_detail_verified')">
+          <div class="job-logo">🏥</div>
+          <div class="job-info">
+            <div class="flex-between">
+              <span class="badge badge-info">Verified</span>
+              <span style="color:var(--text-muted); font-size:12px;">2h ago</span>
+            </div>
+            <h3 style="margin-top:8px; margin-bottom:4px;">Consultant Pulmonologist</h3>
+            <p style="font-size:13px; margin-bottom:0;">Multispecialty Hospital</p>
+            <div class="job-meta">
+              <span>📍 Kochi</span>
+              <span style="color:var(--success); font-weight:600;">₹2.5 – 3L / mo</span>
+            </div>
+          </div>
         </div>
-        <h3 style="margin-top:12px;">Consultant Pulmonologist</h3>
-        <p style="font-size:13px; margin-bottom:12px;">Multispecialty Hospital · Kochi, Kerala</p>
-        <div class="flex-between">
-          <span style="font-weight:600; color:var(--success);">₹2.5 – 3L / month</span>
-          <span style="color:var(--accent); font-size:13px;">View Detail →</span>
-        </div>
-      </div>
 
-      <div class="card" onclick="navigate('job_detail_unverified')">
-        <h3 style="margin-top:0;">Senior Resident – ICU</h3>
-        <p style="font-size:13px; margin-bottom:12px;">Private Clinic · Bangalore</p>
-        <div class="flex-between">
-          <span style="font-weight:600;">₹1.2 – 1.5L / month</span>
-          <span style="color:var(--accent); font-size:13px;">View Detail →</span>
+        <div class="card card-job" onclick="navigate('job_detail_unverified')">
+          <div class="job-logo">🏢</div>
+          <div class="job-info">
+            <div class="flex-between">
+              <span class="badge" style="background:rgba(255,255,255,0.1);">New</span>
+              <span style="color:var(--text-muted); font-size:12px;">5h ago</span>
+            </div>
+            <h3 style="margin-top:8px; margin-bottom:4px;">Senior Resident – ICU</h3>
+            <p style="font-size:13px; margin-bottom:0;">Private Clinic</p>
+            <div class="job-meta">
+              <span>📍 Bangalore</span>
+              <span style="font-weight:600;">₹1.2 – 1.5L / mo</span>
+            </div>
+          </div>
         </div>
       </div>
-      
-      <div class="mt-auto" style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" style="flex:1;" onclick="navigate('locums')">Locums</button>
-        <button class="btn btn-secondary" style="flex:1;" onclick="navigate('profile_overview')">Profile</button>
-      </div>
+      ${bottomNav('home')}
     </div>
   `,
 
@@ -373,58 +450,73 @@ const screens = {
 
   applications_list: (type) => `
     <div class="screen">
-      <h1>Applications</h1>
-      <p>Track your active job applications</p>
+      <div class="header-app">
+        <div style="width:36px;"></div>
+        <h2 class="header-title">Applications</h2>
+        <div style="width:36px;"></div>
+      </div>
       
-      <div class="card" onclick="navigate('app_detail_review')">
-        <div class="flex-between">
-          <span class="badge badge-warning">Under Review</span>
-          <span style="font-size:12px; color:var(--text-muted);">Applied 1d ago</span>
+      <div style="padding: 20px;">
+        <div class="card card-job" onclick="navigate('app_detail_review')">
+          <div class="job-logo">🏥</div>
+          <div class="job-info">
+            <div class="flex-between">
+              <span class="badge badge-warning">Under Review</span>
+              <span style="font-size:12px; color:var(--text-muted);">1d ago</span>
+            </div>
+            <h3 style="margin-top:8px; margin-bottom:4px;">Consultant Pulmonologist</h3>
+            <p style="font-size:13px; margin:0;">Multispecialty Hospital</p>
+          </div>
         </div>
-        <h3 style="margin-top:12px;">Consultant Pulmonologist</h3>
-        <p style="font-size:13px; margin:0;">Multispecialty Hospital</p>
-      </div>
 
-      <div class="card">
-        <div class="flex-between">
-          <span class="badge badge-info">Interview</span>
-          <span style="font-size:12px; color:var(--text-muted);">Applied 5d ago</span>
+        <div class="card card-job">
+          <div class="job-logo">🏥</div>
+          <div class="job-info">
+            <div class="flex-between">
+              <span class="badge badge-info">Interview</span>
+              <span style="font-size:12px; color:var(--text-muted);">5d ago</span>
+            </div>
+            <h3 style="margin-top:8px; margin-bottom:4px;">Junior Resident</h3>
+            <p style="font-size:13px; margin:0;">City General Hospital</p>
+          </div>
         </div>
-        <h3 style="margin-top:12px;">Junior Resident</h3>
-        <p style="font-size:13px; margin:0;">City General Hospital</p>
       </div>
-
-      <button class="btn btn-secondary mt-auto" onclick="navigate('jobs')">Home</button>
+      ${bottomNav('apps')}
     </div>
   `,
 
   app_detail_review: (type) => `
     <div class="screen">
-      <button class="back-btn" onclick="goBack()" style="margin-bottom:16px;">←</button>
-      <h1>Application Detail</h1>
-      
-      <div class="card">
-        <h3>Consultant Pulmonologist</h3>
-        <p style="font-size:13px;">Multispecialty Hospital</p>
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Application Detail</h2>
+        <div style="width:36px;"></div>
       </div>
+      
+      <div style="padding: 20px;">
+        <div class="card">
+          <h3 style="margin-bottom:4px;">Consultant Pulmonologist</h3>
+          <p style="font-size:13px; margin:0; color:var(--text-secondary);">Multispecialty Hospital</p>
+        </div>
 
-      <h3>Status Timeline</h3>
-      <div style="margin-top:12px; border-left: 2px solid var(--border); padding-left:20px; position:relative;">
-        <div style="margin-bottom:24px; position:relative;">
-          <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--success); border-radius:50%;"></div>
-          <p style="margin:0; font-weight:600; font-size:14px;">Applied</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">Oct 12, 10:30 AM</p>
-        </div>
-        <div style="margin-bottom:24px; position:relative;">
-          <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--accent); border-radius:50%;"></div>
-          <p style="margin:0; font-weight:600; font-size:14px;">Under Review</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">Oct 13, 02:15 PM</p>
-          <p style="margin:4px 0 0 0; font-size:13px;">The hospital has viewed your profile.</p>
-        </div>
-        <div style="position:relative;">
-          <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--border); border-radius:50%;"></div>
-          <p style="margin:0; font-weight:600; font-size:14px; color:var(--text-muted);">Interview Schedule</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">Pending</p>
+        <h2 style="font-size:17px; margin-top:24px;">Status Timeline</h2>
+        <div style="margin-top:16px; border-left: 2px solid var(--border); padding-left:20px; position:relative; margin-left: 10px;">
+          <div style="margin-bottom:24px; position:relative;">
+            <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--success); border-radius:50%; box-shadow: 0 0 0 4px var(--bg);"></div>
+            <p style="margin:0; font-weight:600; font-size:14px;">Applied</p>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">Oct 12, 10:30 AM</p>
+          </div>
+          <div style="margin-bottom:24px; position:relative;">
+            <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--accent); border-radius:50%; box-shadow: 0 0 0 4px var(--bg);"></div>
+            <p style="margin:0; font-weight:600; font-size:14px;">Under Review</p>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">Oct 13, 02:15 PM</p>
+            <p style="margin:4px 0 0 0; font-size:13px; color:var(--text-secondary);">The hospital has viewed your profile.</p>
+          </div>
+          <div style="position:relative;">
+            <div style="position:absolute; left:-27px; top:4px; width:12px; height:12px; background:var(--border); border-radius:50%; box-shadow: 0 0 0 4px var(--bg);"></div>
+            <p style="margin:0; font-weight:600; font-size:14px; color:var(--text-muted);">Interview Schedule</p>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">Pending</p>
+          </div>
         </div>
       </div>
     </div>
@@ -505,7 +597,7 @@ const screens = {
       <button class="btn btn-ghost mt-auto" onclick="navigate('notif_settings')">Notification Settings</button>
     </div>
   `,
-  
+
   notif_settings: (type) => `
     <div class="screen">
       <button class="back-btn" onclick="goBack()" style="margin-bottom:16px;">←</button>
@@ -559,51 +651,76 @@ const screens = {
 
   profile_overview: (type) => `
     <div class="screen">
-      <h1>My Profile</h1>
+      <div class="header-app">
+        <div style="width:36px;"></div>
+        <h2 class="header-title">Profile</h2>
+        <div class="header-action" onclick="navigate('settings')">⚙️</div>
+      </div>
       
-      <div class="card text-center">
-        <div style="width:80px; height:80px; background:var(--accent); border-radius:50%; margin:0 auto 16px; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:600;">JD</div>
-        <h2 style="margin-bottom:4px;">Dr. Jane Doe</h2>
-        <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px;">MD Pulmonology • 5y Exp</p>
-        <div class="badge badge-success">Verified Profile</div>
-      </div>
-
-      <div class="list-item" onclick="navigate('personal_info')">
-        <div style="flex:1;">
-          <p style="margin:0; font-weight:600;">Personal Information</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">Name, Email, Mobile</p>
+      <div style="padding: 20px;">
+        <div class="card text-center" style="padding: 24px;">
+          <div style="width:80px; height:80px; background:var(--accent); border-radius:50%; margin:0 auto 16px; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:600; border: 4px solid var(--border);">JD</div>
+          <h2 style="margin-bottom:4px;">Dr. Jane Doe</h2>
+          <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px;">MD Pulmonology • 5y Exp</p>
+          <div class="badge badge-success">Verified Profile</div>
         </div>
-        <span>→</span>
-      </div>
 
-      <div class="list-item" onclick="navigate('qualifications_list')">
-        <div style="flex:1;">
-          <p style="margin:0; font-weight:600;">Qualifications & Education</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">MBBS, MD, Specialization</p>
+        <div class="card" style="padding: 0;">
+          <div class="list-item" style="padding: 16px 20px;" onclick="navigate('personal_info')">
+            <div style="flex:1;">
+              <p style="margin:0; font-weight:600;">Personal Information</p>
+              <p style="margin:0; font-size:12px; color:var(--text-muted);">Name, Email, Mobile</p>
+            </div>
+            <span>→</span>
+          </div>
+
+          <div class="list-item" style="padding: 16px 20px;" onclick="navigate('qualifications_list')">
+            <div style="flex:1;">
+              <p style="margin:0; font-weight:600;">Qualifications & Education</p>
+              <p style="margin:0; font-size:12px; color:var(--text-muted);">MBBS, MD, Specialization</p>
+            </div>
+            <span>→</span>
+          </div>
+
+          <div class="list-item" style="padding: 16px 20px;" onclick="navigate('employment_history')">
+            <div style="flex:1;">
+              <p style="margin:0; font-weight:600;">Employment History</p>
+              <p style="margin:0; font-size:12px; color:var(--text-muted);">Past hospitals and clinics</p>
+            </div>
+            <span>→</span>
+          </div>
         </div>
-        <span>→</span>
       </div>
+      ${bottomNav('profile')}
+    </div>
+  `,
 
-      <div class="list-item" onclick="navigate('employment_history')">
-        <div style="flex:1;">
-          <p style="margin:0; font-weight:600;">Employment History</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">Past hospitals and clinics</p>
+  notifications: (type) => `
+    <div class="screen">
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Notifications</h2>
+        <div style="width:36px;"></div>
+      </div>
+      
+      <div style="padding: 0 20px;">
+        <div class="list-item">
+          <div style="width:40px; height:40px; background:rgba(16,185,129,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--success); border: 1px solid rgba(16,185,129,0.2);">✔️</div>
+          <div style="flex:1;">
+            <p style="margin:0; font-weight:600; font-size:14px;">Application Viewed</p>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">Multispecialty Hospital viewed your profile.</p>
+          </div>
         </div>
-        <span>→</span>
-      </div>
 
-      <div class="list-item" onclick="navigate('profile_completeness')">
-        <div style="flex:1;">
-          <p style="margin:0; font-weight:600;">Profile Completeness</p>
-          <p style="margin:0; font-size:12px; color:var(--text-muted);">85% complete</p>
+        <div class="list-item">
+          <div style="width:40px; height:40px; background:rgba(28,123,224,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--accent); border: 1px solid rgba(28,123,224,0.2);">💼</div>
+          <div style="flex:1;">
+            <p style="margin:0; font-weight:600; font-size:14px;">New Job Match</p>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">New Pulmonologist opening in your area.</p>
+          </div>
         </div>
-        <span>→</span>
       </div>
-
-      <div class="mt-auto" style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" style="flex:1;" onclick="navigate('jobs')">Home</button>
-        <button class="btn btn-secondary" style="flex:1;" onclick="navigate('settings')">Settings</button>
-      </div>
+      ${bottomNav('notifs')}
     </div>
   `,
 
@@ -803,7 +920,7 @@ const screens = {
     <div class="screen">
       <button class="back-btn" onclick="goBack()" style="margin-bottom:16px;">←</button>
       <div class="text-center" style="margin-top:40px;">
-        <img src="logo-symbol.svg" style="height:60px; margin-bottom:20px;" />
+        <img src="${currentLogo}" style="height:60px; margin-bottom:20px;" />
         <h1>Zerotonin</h1>
         <p>Medical Career Infrastructure</p>
         <p style="font-size:13px; margin-top:20px;">Zerotonin is a public-service–grade platform built to solve the challenges in the medical workforce ecosystem. Our mission is to provide doctors with the tools they need to manage their careers effectively.</p>
@@ -813,30 +930,36 @@ const screens = {
 
   delete_account: (type) => `
     <div class="screen">
-      <button class="back-btn" onclick="goBack()" style="margin-bottom:16px;">←</button>
-      <h1>Delete Account</h1>
-      <p style="color:var(--danger); font-weight:600;">Warning: This action is permanent.</p>
-      <p style="font-size:13px;">All your applications, documents, and profile data will be permanently removed from our servers.</p>
-      
-      <div class="input-group" style="margin-top:24px;">
-        <label class="input-label">Type "DELETE" to confirm</label>
-        <input type="text" placeholder="DELETE" class="input" />
+      <div class="header-app">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2 class="header-title">Delete Account</h2>
+        <div style="width:36px;"></div>
+      </div>
+      <div style="padding: 20px;">
+        <p style="color:var(--danger); font-weight:600;">Warning: This action is permanent.</p>
+        <p style="font-size:13px; color:var(--text-secondary);">All your applications, documents, and profile data will be permanently removed from our servers.</p>
+        
+        <div class="input-group" style="margin-top:24px;">
+          <label class="input-label">Type "DELETE" to confirm</label>
+          <input type="text" placeholder="DELETE" class="input" />
+        </div>
       </div>
       
-      <button class="btn btn-primary" style="background:var(--danger); margin-top:auto;" onclick="navigate('welcome')">Permanently Delete</button>
+      <button class="btn btn-primary" style="background:var(--danger); margin: 0 20px 20px; font-weight:700;" onclick="navigate('welcome')">Permanently Delete Account</button>
     </div>
   `,
 };
 
 function render() {
   const animationClass = isGoingBack ? "animate-slide-out" : "animate-slide-in";
-  
+
   const getScreenContent = (type) => {
     if (isLoading) return skeletonTemplate;
     return screens[currentScreen] ? screens[currentScreen](type) : `<div>Screen not found: ${currentScreen}</div>`;
   };
 
   const updateDevice = (device, type) => {
+    if (!device) return;
     device.innerHTML = getScreenContent(type);
     const screenEl = device.querySelector('.screen');
     if (screenEl) {
@@ -846,8 +969,14 @@ function render() {
     }
   };
 
-  updateDevice(phone, "phone");
-  updateDevice(tablet, "tablet");
+  // Detect and update available containers
+  const phone = document.getElementById("phone");
+  const tablet = document.getElementById("tablet");
+  const appView = document.getElementById("app-view");
+
+  if (phone) updateDevice(phone, "phone");
+  if (tablet) updateDevice(tablet, "tablet");
+  if (appView) updateDevice(appView, "standalone");
 
   const backButtons = document.querySelectorAll(".back-btn");
   backButtons.forEach(btn => {
@@ -856,3 +985,7 @@ function render() {
 }
 
 render();
+
+// Initialize theme after all logic and templates are defined
+const savedTheme = localStorage.getItem("zerotonin-theme") || "dark";
+window.setTheme(savedTheme);
