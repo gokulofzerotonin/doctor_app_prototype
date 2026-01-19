@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Zerotonin – Dual UI Preview</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="demo-header">
+    <img src="logo-symbol-white.svg" height="28" />
+    <span>Doctor App – Responsive Prototype</span>
+  </header>
+
+  <div class="devices">
+
+    <!-- MOBILE -->
+    <div class="device phone">
+      <div class="device-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="logo-symbol.svg" />
+  <span>📱</span>
+</div>
+      <div class="device-body" id="phone"></div>
+    </div>
+
+    <!-- TABLET -->
+    <div class="device tablet">
+      <div class="device-header">
+  <button class="back-btn" onclick="goBack()">←</button>
+  <img src="logo-symbol.svg" />
+  <span>📱Tablet</span>
+</div>
+      <div class="device-body" id="tablet"></div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
